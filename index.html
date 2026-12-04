@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KEBAB – Zamówienia (demo)</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0a09">
+<meta name="color-scheme" content="dark">
+<style>
+  :root {
+    --bg: #0b0a09; --panel: #151311; --panel-2: #211d19; --line: rgba(255,240,225,.12); --line-2: rgba(255,240,225,.24);
+    --text: #fbf6ef; --muted: #b3a89c; --fire: #ff6a13; --gold: #ffc533; --green: #3ddc84; --red: #ff5247;
+    --grad: linear-gradient(100deg, #ffd34d, #ff8a1f 45%, #ff3d1f);
+    --display: Impact, 'Arial Narrow Bold', 'Roboto Condensed', sans-serif-condensed, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { background: var(--bg); color: var(--text); font: 500 15px/1.4 system-ui, 'Segoe UI', Roboto, sans-serif; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; touch-action: manipulation; }
+  button:active { transform: scale(.97); }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+  .app { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+  .logo { font: 400 24px/1.2 var(--display); letter-spacing: .04em; }
+  .logo i { color: var(--fire); font-style: normal; }
+  .demo { padding: 2px 9px; border-radius: 99px; background: var(--gold); color: #140600; font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+  .clock { margin-left: auto; font: 400 24px/1.2 var(--display); font-variant-numeric: tabular-nums; }
+  .hbtn { min-height: 42px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-2); font-weight: 700; }
+
+  main { flex: 1; min-height: 0; display: grid; gap: 8px; padding: 8px; grid-template-columns: minmax(0,1fr) 340px 300px; }
+  .panel { min-height: 0; min-width: 0; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  h2 { font: 400 22px/1.25 var(--display); text-transform: uppercase; letter-spacing: .02em; }
+  .scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+
+  /* menu */
+  .tabs { display: flex; gap: 6px; padding: 8px; overflow-x: auto; flex: none; scrollbar-width: none; }
+  .tab { flex: none; min-height: 48px; padding: 0 16px; border-radius: 12px; background: var(--panel-2); font-weight: 800; }
+  .tab[aria-pressed="true"] { background: var(--grad); color: #140600; }
+  .tiles { display: grid; gap: 8px; padding: 0 8px 8px; grid-template-columns: repeat(auto-fill, minmax(140px,1fr)); align-content: start; }
+  .tile { position: relative; min-height: 94px; padding: 10px 12px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--line); text-align: left; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; user-select: none; }
+  .tile span { font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+  .tile b { font: 400 21px/1.2 var(--display); color: var(--gold); }
+  .tile em { position: absolute; top: -4px; right: -2px; min-width: 27px; height: 27px; border-radius: 99px; background: var(--green); color: #00210e; font: 800 14px/27px system-ui; text-align: center; font-style: normal; }
+  .tile .age { align-self: flex-end; margin: -26px 0 0; font-size: 11px; color: var(--muted); }
+  .tile.has { border-color: var(--green); }
+
+  /* zamówienie */
+  .draft-lines { padding: 0 12px; }
+  .empty { padding: 28px 16px; text-align: center; color: var(--muted); }
+  .row { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .row-main { flex: 1; min-width: 0; text-align: left; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+  .row-main small { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+  .row-main small.note { color: var(--gold); }
+  .step { flex: none; width: 40px; height: 40px; border-radius: 11px; background: var(--panel-2); font-size: 21px; font-weight: 700; }
+  .qty { min-width: 18px; text-align: center; }
+  .options { flex: none; padding: 10px 12px 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+  .seg { display: flex; gap: 6px; }
+  .seg button { flex: 1; min-width: 0; min-height: 42px; padding: 0 4px; border-radius: 11px; background: var(--panel-2); font-weight: 800; font-size: 14px; }
+  .seg button[aria-pressed="true"] { background: var(--text); color: #140600; }
+  #pickup button { white-space: nowrap; font-size: 13px; padding: 0; }
+  .label { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: -3px; }
+  input { width: 100%; min-height: 44px; padding: 0 12px; border-radius: 11px; border: 1px solid var(--line-2); background: #0d0c0b; font-size: 16px; }
+  .total { display: flex; justify-content: space-between; align-items: baseline; font-weight: 800; }
+  .total strong { font: 400 34px/1.15 var(--display); color: var(--gold); }
+  .actions { display: flex; gap: 8px; }
+  .primary { flex: 1; min-height: 56px; border-radius: 14px; background: var(--grad); color: #140600; font-size: 17px; font-weight: 900; }
+  .primary:disabled { filter: grayscale(1); opacity: .4; cursor: default; }
+  .ghost { min-height: 56px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line-2); font-weight: 700; }
+  .editing-bar { padding: 7px 12px; background: var(--gold); color: #140600; font-weight: 800; font-size: 13px; }
+
+  /* kolejka */
+  .cards { padding: 8px; display: grid; gap: 8px; align-content: start; }
+  .card { border: 2px solid var(--line); border-radius: 15px; background: var(--panel-2); padding: 10px 12px; }
+  .card.soon { border-color: var(--gold); }
+  .card.late { border-color: var(--red); background: #2c1411; }
+  .card.ready { border-color: var(--green); background: #10261a; }
+  .card-top { display: flex; align-items: baseline; gap: 8px; }
+  .num { font: 400 30px/1.15 var(--display); }
+  .who { flex: 1; min-width: 0; font-weight: 800; overflow-wrap: anywhere; }
+  .due { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .due small { display: block; font-size: 12px; color: var(--muted); }
+  .soon .due small { color: var(--gold); }
+  .late .due small { color: var(--red); }
+  .ready .due small { color: var(--green); }
+  .card ul { list-style: none; margin: 6px 0; }
+  .card li { padding: 2px 0; line-height: 1.3; }
+  .card li small { display: block; color: var(--gold); font-weight: 700; }
+  .card-meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
+  .card-actions { display: flex; gap: 6px; }
+  .card-actions button { min-height: 46px; border-radius: 11px; border: 1px solid var(--line-2); font-weight: 800; padding: 0 11px; }
+  .card-actions .go { flex: 1; border: 0; background: var(--green); color: #00210e; font-size: 16px; }
+  .card:not(.ready) .card-actions .go { background: var(--text); }
+
+  nav.views { display: none; }
+  .count { display: inline-block; min-width: 22px; padding: 0 6px; border-radius: 99px; background: var(--gold); color: #000; font-size: 12px; font-weight: 900; line-height: 22px; text-align: center; }
+
+  dialog { margin: auto; width: min(520px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 18px; border-radius: 20px; border: 1px solid var(--line-2); background: var(--panel); color: var(--text); }
+  dialog::backdrop { background: rgba(0,0,0,.72); }
+  dialog h2 { margin-bottom: 12px; overflow-wrap: anywhere; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+  .chips button { min-height: 46px; padding: 0 15px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); font-weight: 700; }
+  .chips button[aria-pressed="true"] { background: var(--gold); color: #140600; }
+  .hint { font-size: 13px; color: var(--muted); margin: 8px 0 12px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .stat { background: var(--panel-2); border-radius: 14px; padding: 12px; color: var(--muted); font-weight: 700; }
+  .stat strong { display: block; font: 400 32px/1.25 var(--display); color: var(--gold); }
+  .list-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .list-row span { flex: 1; min-width: 0; }
+
+  .toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - 24px); min-height: 52px; padding: 8px 10px 8px 18px; border-radius: 14px; background: var(--text); color: #140600; font-weight: 800; box-shadow: 0 12px 40px #000; }
+  .toast button { min-height: 40px; padding: 0 14px; border-radius: 10px; background: #140600; color: #fff; font-weight: 800; }
+
+  /* tablet pionowo i węższe ekrany: przełączane widoki */
+  @media (max-width: 1099px) {
+    main { grid-template-columns: minmax(0,1fr) 320px; }
+    nav.views { display: flex; gap: 6px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+    nav.views button { flex: 1; min-height: 50px; border-radius: 13px; background: var(--panel-2); font-weight: 800; }
+    nav.views button[aria-pressed="true"] { background: var(--grad); color: #140600; }
+    .queue-panel { display: none; grid-column: 1 / -1; }
+    body[data-view="queue"] .queue-panel { display: flex; }
+    body[data-view="queue"] .menu-panel, body[data-view="queue"] .order-panel { display: none; }
+    .cards { grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); }
+    .toast { bottom: 84px; }
+    .only-phone { display: none; }
+  }
+  @media (max-width: 679px) {
+    main { grid-template-columns: minmax(0,1fr); }
+    .order-panel { display: none; }
+    body[data-view="order"] .order-panel { display: flex; }
+    body[data-view="order"] .menu-panel { display: none; }
+    .only-phone { display: block; }
+    .logo { font-size: 20px; }
+    header { gap: 8px; padding: 8px; }
+    .clock { font-size: 20px; }
+    .hbtn { padding: 0 10px; }
+    .tiles { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .order-panel { overflow-y: auto; }
+    .order-panel .scroll { flex: none; overflow: visible; }
+  }
+  @media (min-width: 1100px) { .only-phone { display: none; } }
+  /* niski ekran (tablet poziomo): całe zamówienie przewija się razem, przyciski zostają na dole */
+  @media (max-height: 760px) {
+    .order-panel { overflow-y: auto; }
+    .order-panel .scroll { flex: none; overflow: visible; min-height: 90px; }
+    .order-panel .options { padding-bottom: 0; }
+    .order-panel .finish { position: sticky; bottom: 0; background: var(--panel); padding-bottom: 12px; }
+  }
+  .finish { display: grid; gap: 8px; }
+</style>
+</head>
+<body data-view="menu">
+<div class="app">
+  <header>
+    <p class="logo">KEBAB<i>.</i></p>
+    <span class="demo">DEMO</span>
+    <p class="clock" id="clock"></p>
+    <button type="button" class="hbtn" id="open-summary">📊 Dzień</button>
+    <button type="button" class="hbtn" id="open-demo" aria-label="Opcje demo">⚙️</button>
+  </header>
+
+  <main>
+    <section class="panel menu-panel" aria-label="Menu">
+      <div class="tabs" id="tabs"></div>
+      <div class="scroll"><div class="tiles" id="tiles"></div></div>
+    </section>
+
+    <section class="panel order-panel" aria-label="Nowe zamówienie">
+      <div class="editing-bar" id="editing-bar" hidden></div>
+      <div class="head"><h2 id="draft-title">Nowe zamówienie</h2></div>
+      <div class="scroll"><div class="draft-lines" id="draft-lines"></div></div>
+      <div class="options">
+        <p class="label">Odbiór</p>
+        <div class="seg" id="pickup">
+          <button type="button" data-pickup="0">Teraz</button>
+          <button type="button" data-pickup="15">15 min</button>
+          <button type="button" data-pickup="30">30 min</button>
+          <button type="button" data-pickup="45">45 min</button>
+          <button type="button" data-pickup="custom">Godz.</button>
+        </div>
+        <input type="time" id="custom-time" aria-label="Godzina odbioru" hidden>
+        <div class="seg" id="place">
+          <button type="button" data-place="wynos">🥡 Na wynos</button>
+          <button type="button" data-place="miejsce">🍽 Na miejscu</button>
+        </div>
+        <input id="who" maxlength="30" autocomplete="off" placeholder="Imię lub opis (niewymagane)" aria-label="Imię lub opis klienta">
+        <div class="finish">
+          <p class="total"><span>Razem</span><strong id="total"></strong></p>
+          <div class="actions">
+            <button type="button" class="ghost" id="discard">Wyczyść</button>
+            <button type="button" class="primary" id="save">Zapisz</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel queue-panel" aria-label="Kolejka zamówień">
+      <div class="head"><h2>Kolejka</h2><span class="count" data-queue-count></span></div>
+      <div class="scroll"><div class="cards" id="queue"></div></div>
+    </section>
+  </main>
+
+  <nav class="views" aria-label="Widoki">
+    <button type="button" data-view="menu">🥙 Menu</button>
+    <button type="button" data-view="order" class="only-phone">🧾 <span id="nav-total">0 zł</span></button>
+    <button type="button" data-view="queue">⏱ Kolejka <span class="count" data-queue-count></span></button>
+  </nav>
+</div>
+
+<dialog id="note-dialog" aria-labelledby="note-title">
+  <h2 id="note-title"></h2>
+  <p class="label">Szybkie uwagi (przykładowe)</p>
+  <div class="chips" id="chips"></div>
+  <input id="note-text" maxlength="80" autocomplete="off" placeholder="Inna uwaga…" aria-label="Inna uwaga">
+  <p class="hint" id="note-hint"></p>
+  <div class="actions">
+    <button type="button" class="ghost" data-close>Anuluj</button>
+    <button type="button" class="primary" id="note-save">Gotowe</button>
+  </div>
+</dialog>
+
+<dialog id="summary-dialog" aria-labelledby="summary-title">
+  <h2 id="summary-title">Dzisiaj</h2>
+  <div id="summary"></div>
+  <p class="hint">Podgląd poglądowy. To nie jest kasa fiskalna ani raport sprzedaży do rozliczeń.</p>
+  <div class="actions"><button type="button" class="primary" data-close>Zamknij</button></div>
+</dialog>
+
+<dialog id="demo-dialog" aria-labelledby="demo-title">
+  <h2 id="demo-title">Opcje demo</h2>
+  <p class="hint">Dane są tylko w tej przeglądarce. Nic nie jest wysyłane. Poniższe przyciski zastępują wszystkie zamówienia w demo.</p>
+  <div class="chips">
+    <button type="button" id="load-examples">Wczytaj przykłady</button>
+    <button type="button" id="reset">Wyczyść wszystko</button>
+  </div>
+  <div class="actions"><button type="button" class="primary" data-close>Zamknij</button></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden><span></span><button type="button">Cofnij</button></div>
+
+<script>
+// Menu i ceny przeniesione ze strony lokalu
+const MENU = [
+  { id: 'kebaby', tab: '🥙 Kebaby', items: [
+    ['Kebab Mały', 25], ['Kebab Mały Specjal', 26], ['Kebab Mały Podwójne Mięso', 30],
+    ['Kebab Duży', 28, 'best'], ['Kebab Duży Specjal', 29], ['Kebab Duży Podwójne Mięso', 32],
+    ['Kebab Box', 27, 'best'], ['Kebab Mały na Talerzu', 28], ['Kebab Mały na Talerzu Specjal', 29],
+    ['Kebab Duży na Talerzu', 31, 'best'], ['Kebab Duży na Talerzu Specjal', 32],
+    ['Kebab na Talerzu Podwójne Mięso', 35], ['Kebab na Talerzu bez surówki / frytek', 29],
+    ['Kebab na Talerzu Podwójne Mięso bez surówki / frytek', 33]
+  ]},
+  { id: 'pizza', tab: '🍕 Pizza i inne', items: [
+    ['Pizza Turecka z surówką', 25], ['Pizza Turecka', 31], ['Pizza Turecka Specjal', 32],
+    ['Pizza Turecka Podwójne Mięso', 35], ['Bułka Mała z surówką', 15], ['Bułka Duża z surówką', 17],
+    ['Bułka Mała z frytkami', 15], ['Bułka Duża z frytkami', 17], ['Hamburger z kotletem', 16],
+    ['Hamburger z mięsem', 18], ['Hamburger z podwójnym kotletem', 18], ['Hot-Dog', 16],
+    ['Frytki', 14], ['Frytki z sosem', 15]
+  ]},
+  { id: 'salatki', tab: '🥗 Sałatki i dzieci', items: [
+    ['Sałatka Wiosenna Mała', 17], ['Sałatka Wiosenna Duża', 21], ['Sałatka Grecka Mała', 18],
+    ['Sałatka Grecka Duża', 22], ['Sałatka z Mięsem Mała', 20], ['Sałatka z Mięsem Duża', 28],
+    ['Kebab w bułce Mini (Menu dla dzieci)', 22], ['Kebab Box Mini (Menu dla dzieci)', 22]
+  ]},
+  { id: 'napoje', tab: '🥤 Napoje', items: [
+    ['Pepsi / Pepsi Zero / Pepsi Twist / Malinowa / Cytrynowa 0,5L', 8],
+    ['Mirinda / 7UP / Mountain Dew / Schweppes 0,5L', 8], ['Lipton Ice Tea (różne smaki) 0,5L', 8],
+    ['Pepsi puszka 0,33L', 7], ['Mountain Dew puszka 0,33L', 7], ['Sok Toma 0,33L', 7],
+    ['Woda Krystaliczne Źródło 0,5L (gaz. / niegaz.)', 5], ['Ayran', 7], ['Torba papierowa', 1.5],
+    ['Piwo Okocim 4,5%', 8, '18'], ['Piwo Okocim Bezalkoholowe', 8], ['Piwo Somersby 4,5% / Bezalkoholowe', 9, '18'],
+    ['Piwo Žatecký (butelka)', 9, '18'], ['Piwo lane małe', 9.5, '18'], ['Piwo lane duże', 11, '18'], ['Garage', 9, '18']
+  ]}
+];
+// Przykładowe uwagi — prawdziwą listę sosów i dodatków musi podać lokal
+const CHIPS = ['Sos łagodny', 'Sos ostry', 'Sos mieszany', 'Bez sosu', 'Bez cebuli', 'Bez pomidora', 'Bez ogórka'];
+
+const ITEMS = MENU.flatMap(c => c.items.map(([name, price, flag]) => ({ name, price, flag, cat: c.id })));
+const byName = new Map(ITEMS.map(i => [i.name, i]));
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = v => (Number.isInteger(v) ? v : v.toFixed(2).replace('.', ',')) + ' zł';
+const sum = lines => lines.reduce((s, l) => s + l.price * l.qty, 0);
+const hhmm = ts => new Date(ts).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+const dayKey = ts => new Date(ts).toDateString();
+
+const KEY = 'kebab-apka-demo-v1';
+const emptyDraft = () => ({ lines: [], pickup: '15', time: '', place: 'wynos', who: '', editing: null });
+const emptyState = () => ({ orders: [], draft: emptyDraft(), day: dayKey(Date.now()), next: 1, uid: 1 });
+let state = emptyState();
+let storageWorks = true;
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (saved && Array.isArray(saved.orders) && saved.draft) state = saved;
+} catch (e) { storageWorks = false; }
+let activeTab = 'top';
+
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); storageWorks = true; }
+  catch (e) {
+    if (storageWorks) toast('Uwaga: przeglądarka nie zapisuje danych');
+    storageWorks = false;
+  }
+}
+
+// Numeracja od 1 każdego dnia; niewydane z wczoraj zachowują swoje numery
+function nextNumber() {
+  const today = dayKey(Date.now());
+  if (state.day !== today) { state.day = today; state.next = 1; }
+  while (state.orders.some(o => o.status !== 'done' && o.number === state.next)) state.next++;
+  return state.next++;
+}
+
+// ---------- komunikat z cofaniem ----------
+let toastTimer, undoAction;
+function toast(message, undo) {
+  const el = $('#toast');
+  el.querySelector('span').textContent = message;
+  el.querySelector('button').hidden = !undo;
+  undoAction = undo;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; undoAction = null; }, undo ? 6000 : 2500);
+}
+$('#toast button').addEventListener('click', () => {
+  const undo = undoAction;
+  undoAction = null;
+  $('#toast').hidden = true;
+  if (undo) { undo(); persist(); render(); }
+});
+
+// ---------- rysowanie ----------
+function renderTabs() {
+  $('#tabs').innerHTML = [{ id: 'top', tab: '⭐ Hity' }, ...MENU]
+    .map(c => `<button type="button" class="tab" data-tab="${c.id}" aria-pressed="${c.id === activeTab}">${c.tab}</button>`).join('');
+}
+
+function renderTiles() {
+  // „Hity” to na razie przykład; w wersji docelowej wybierze je lokal
+  const hits = ['Kebab Duży', 'Kebab Box', 'Kebab Duży na Talerzu', 'Kebab Mały', 'Pizza Turecka', 'Frytki', 'Pepsi puszka 0,33L', 'Ayran', 'Torba papierowa'];
+  const list = activeTab === 'top' ? hits.map(n => byName.get(n)) : ITEMS.filter(i => i.cat === activeTab);
+  $('#tiles').innerHTML = list.map(item => {
+    const qty = state.draft.lines.filter(l => l.name === item.name).reduce((s, l) => s + l.qty, 0);
+    return `<button type="button" class="tile${qty ? ' has' : ''}" data-add="${esc(item.name)}">
+      <span>${esc(item.name)}</span><b>${money(item.price)}</b>
+      ${item.flag === '18' ? '<i class="age">18+</i>' : ''}${qty ? `<em>${qty}</em>` : ''}</button>`;
+  }).join('');
+}
+
+function renderDraft() {
+  const d = state.draft;
+  const editing = state.orders.find(o => o.id === d.editing);
+  $('#editing-bar').hidden = !editing;
+  $('#editing-bar').textContent = editing ? `Poprawiasz zamówienie nr ${editing.number}` : '';
+  $('#draft-title').textContent = editing ? `Zamówienie nr ${editing.number}` : 'Nowe zamówienie';
+  $('#draft-lines').innerHTML = d.lines.length ? d.lines.map(l => `
+    <div class="row">
+      <button type="button" class="row-main" data-note="${l.id}">${esc(l.name)}
+        <small class="${l.note ? 'note' : ''}">${l.note ? esc(l.note) : '✎ dodaj uwagę'}</small></button>
+      <button type="button" class="step" data-qty="-1" data-id="${l.id}" aria-label="Mniej">−</button>
+      <b class="qty">${l.qty}</b>
+      <button type="button" class="step" data-qty="1" data-id="${l.id}" aria-label="Więcej">+</button>
+    </div>`).join('') : '<p class="empty">Dotknij dania w menu,<br>żeby je dodać.</p>';
+  $$('[data-pickup]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pickup === d.pickup));
+  $$('[data-place]').forEach(b => b.setAttribute('aria-pressed', b.dataset.place === d.place));
+  $('#custom-time').hidden = d.pickup !== 'custom';
+  if (document.activeElement !== $('#custom-time')) $('#custom-time').value = d.time;
+  if (document.activeElement !== $('#who')) $('#who').value = d.who;
+  $('#total').textContent = money(sum(d.lines));
+  $('#nav-total').textContent = money(sum(d.lines));
+  $('#save').disabled = !d.lines.length;
+  $('#save').textContent = editing ? 'Zapisz zmiany' : 'Zapisz';
+  $('#discard').textContent = editing ? 'Anuluj' : 'Wyczyść';
+}
+
+function renderQueue() {
+  const now = Date.now();
+  const open = state.orders.filter(o => o.status !== 'done').sort((a, b) => a.due - b.due || a.created - b.created);
+  $$('[data-queue-count]').forEach(el => el.textContent = open.length);
+  $('#queue').innerHTML = open.length ? open.map(o => {
+    const left = Math.ceil((o.due - now) / 60000);
+    const ready = o.status === 'ready';
+    const cls = ready ? 'ready' : left < 0 ? 'late' : left <= 5 ? 'soon' : '';
+    const when = ready ? '✓ gotowe' : left < 0 ? `spóźnione ${-left} min` : left === 0 ? 'na teraz' : left > 90 ? 'później' : `za ${left} min`;
+    const otherDay = dayKey(o.due) !== dayKey(now) ? new Date(o.due).toLocaleDateString('pl-PL', { day: '2-digit', month: '2-digit' }) + ' ' : '';
+    return `<article class="card ${cls}">
+      <div class="card-top"><span class="num">#${o.number}</span><span class="who">${esc(o.who)}</span>
+        <span class="due">${otherDay}${hhmm(o.due)}<small>${when}</small></span></div>
+      <ul>${o.lines.map(l => `<li><b>${l.qty}×</b> ${esc(l.name)}${l.note ? `<small>↳ ${esc(l.note)}</small>` : ''}</li>`).join('')}</ul>
+      <p class="card-meta"><span>${o.place === 'wynos' ? '🥡 Na wynos' : '🍽 Na miejscu'}</span><span>${money(sum(o.lines))}</span></p>
+      <div class="card-actions">
+        <button type="button" data-act="cancel" data-id="${o.id}" aria-label="Anuluj zamówienie ${o.number}">🗑</button>
+        <button type="button" data-act="edit" data-id="${o.id}" aria-label="Popraw zamówienie ${o.number}">✎</button>
+        <button type="button" class="go" data-act="${ready ? 'done' : 'ready'}" data-id="${o.id}">${ready ? 'Wydane ✓' : 'Gotowe'}</button>
+      </div></article>`;
+  }).join('') : '<p class="empty">Brak zamówień w kolejce 👌</p>';
+}
+
+function render() { renderTiles(); renderDraft(); renderQueue(); }
+function setView(view) {
+  document.body.dataset.view = view;
+  $$('nav [data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
+}
+function update() { persist(); render(); }
+
+// ---------- zamówienie ----------
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]');
+  if (!b) return;
+  activeTab = b.dataset.tab;
+  renderTabs(); renderTiles();
+});
+
+$('#tiles').addEventListener('click', e => {
+  const b = e.target.closest('[data-add]');
+  if (!b) return;
+  const item = byName.get(b.dataset.add);
+  const same = state.draft.lines.find(l => l.name === item.name && !l.note);
+  if (same) same.qty = Math.min(99, same.qty + 1);
+  else state.draft.lines.push({ id: state.uid++, name: item.name, price: item.price, qty: 1, note: '' });
+  navigator.vibrate?.(10);
+  update();
+});
+
+let noteLine = null, noteChips = new Set();
+$('#draft-lines').addEventListener('click', e => {
+  const qty = e.target.closest('[data-qty]');
+  if (qty) {
+    const line = state.draft.lines.find(l => l.id === Number(qty.dataset.id));
+    const before = [...state.draft.lines];
+    line.qty = Math.min(99, line.qty + Number(qty.dataset.qty));
+    if (line.qty < 1) {
+      state.draft.lines = state.draft.lines.filter(l => l !== line);
+      const draft = state.draft;
+      toast('Usunięto pozycję', () => { if (state.draft === draft) { line.qty = 1; state.draft.lines = before; } });
+    }
+    return update();
+  }
+  const note = e.target.closest('[data-note]');
+  if (!note) return;
+  noteLine = state.draft.lines.find(l => l.id === Number(note.dataset.note));
+  const parts = noteLine.note.split(', ').filter(Boolean);
+  noteChips = new Set(parts.filter(p => CHIPS.includes(p)));
+  $('#note-text').value = parts.filter(p => !CHIPS.includes(p)).join(', ');
+  $('#note-title').textContent = noteLine.name;
+  $('#note-hint').textContent = noteLine.qty > 1 ? `Uwaga dotyczy 1 z ${noteLine.qty} sztuk — ta sztuka pojawi się w osobnym wierszu.` : '';
+  renderChips();
+  $('#note-dialog').showModal();
+});
+
+function renderChips() {
+  $('#chips').innerHTML = CHIPS.map(c => `<button type="button" data-chip="${c}" aria-pressed="${noteChips.has(c)}">${c}</button>`).join('');
+}
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('[data-chip]');
+  if (!b) return;
+  const chip = b.dataset.chip;
+  if (noteChips.has(chip)) noteChips.delete(chip);
+  else {
+    // wybór sosu jest jeden naraz
+    if (chip.toLowerCase().includes('sos')) [...noteChips].filter(c => c.toLowerCase().includes('sos')).forEach(c => noteChips.delete(c));
+    noteChips.add(chip);
+  }
+  renderChips();
+});
+$('#note-save').addEventListener('click', () => {
+  const note = [...CHIPS.filter(c => noteChips.has(c)), $('#note-text').value.trim()].filter(Boolean).join(', ');
+  if (noteLine.qty > 1 && note !== noteLine.note) {
+    noteLine.qty--;
+    state.draft.lines.splice(state.draft.lines.indexOf(noteLine) + 1, 0, { ...noteLine, id: state.uid++, qty: 1, note });
+  } else noteLine.note = note;
+  $('#note-dialog').close();
+  update();
+});
+
+$('#pickup').addEventListener('click', e => {
+  const b = e.target.closest('[data-pickup]');
+  if (!b) return;
+  state.draft.pickup = b.dataset.pickup;
+  update();
+});
+$('#place').addEventListener('click', e => {
+  const b = e.target.closest('[data-place]');
+  if (!b) return;
+  state.draft.place = b.dataset.place;
+  update();
+});
+$('#custom-time').addEventListener('input', e => { state.draft.time = e.target.value; persist(); });
+$('#who').addEventListener('input', e => { state.draft.who = e.target.value; persist(); });
+
+$('#discard').addEventListener('click', () => {
+  const old = state.draft;
+  if (!old.lines.length && !old.who && !old.editing) return;
+  const fresh = state.draft = emptyDraft();
+  update();
+  toast(old.editing ? 'Anulowano zmiany' : 'Wyczyszczono', () => {
+    if (state.draft === fresh && !fresh.lines.length) state.draft = old;
+  });
+});
+
+$('#save').addEventListener('click', () => {
+  const d = state.draft;
+  if (!d.lines.length) return;
+  const existing = state.orders.find(o => o.id === d.editing);
+  const now = Date.now();
+  let due;
+  if (d.pickup === 'custom') {
+    if (!d.time) return toast('Wpisz godzinę odbioru');
+    const [h, m] = d.time.split(':').map(Number);
+    due = new Date().setHours(h, m, 0, 0);
+    if (existing && hhmm(existing.due) === d.time) due = existing.due;
+    else if (due < now - 60000) return toast('Ta godzina już minęła');
+  } else due = now + Number(d.pickup) * 60000;
+
+  const data = { lines: d.lines.map(l => ({ ...l })), place: d.place, who: d.who.trim(), due, status: 'new' };
+  let message;
+  if (existing) {
+    Object.assign(existing, data);
+    message = `Zapisano zmiany w nr ${existing.number}`;
+  } else {
+    const order = { id: state.uid++, number: nextNumber(), created: now, ...data };
+    state.orders.push(order);
+    message = `Zamówienie nr ${order.number} w kolejce`;
+  }
+  state.draft = emptyDraft();
+  setView('menu');
+  update();
+  toast(message);
+});
+
+// ---------- kolejka ----------
+$('#queue').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const order = state.orders.find(o => o.id === Number(b.dataset.id));
+  const act = b.dataset.act;
+  if (act === 'edit') {
+    if (state.draft.lines.length || state.draft.editing) return toast('Najpierw zapisz lub wyczyść bieżące zamówienie');
+    state.draft = { lines: order.lines.map(l => ({ ...l })), pickup: 'custom', time: hhmm(order.due), place: order.place, who: order.who, editing: order.id };
+    setView(matchMedia('(max-width: 679px)').matches ? 'order' : 'menu');
+    return update();
+  }
+  if (state.draft.editing === order.id) return toast('To zamówienie jest właśnie poprawiane');
+  if (act === 'cancel') {
+    state.orders = state.orders.filter(o => o !== order);
+    toast(`Anulowano nr ${order.number}`, () => state.orders.push(order));
+  } else {
+    const previous = order.status;
+    order.status = act;
+    if (act === 'done') order.doneAt = Date.now();
+    toast(act === 'done' ? `Nr ${order.number} wydane` : `Nr ${order.number} gotowe`, () => { order.status = previous; });
+  }
+  update();
+});
+
+// ---------- podsumowanie dnia ----------
+function renderSummary() {
+  const today = dayKey(Date.now());
+  const done = state.orders.filter(o => o.status === 'done' && dayKey(o.doneAt) === today).sort((a, b) => b.doneAt - a.doneAt);
+  const counts = {};
+  done.forEach(o => o.lines.forEach(l => counts[l.name] = (counts[l.name] || 0) + l.qty));
+  const best = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $('#summary').innerHTML = `
+    <div class="stats">
+      <p class="stat">Wydane zamówienia<strong>${done.length}</strong></p>
+      <p class="stat">Ich wartość<strong>${money(done.reduce((s, o) => s + sum(o.lines), 0))}</strong></p>
+    </div>
+    ${best.length ? `<p class="label">Najczęściej wydawane</p>${best.map(([n, q]) => `<p class="list-row"><span>${esc(n)}</span><b>${q}×</b></p>`).join('')}
+    <p class="label" style="margin-top:16px">Wydane dzisiaj</p>${done.map(o => `<div class="list-row"><span><b>#${o.number}</b> ${esc(o.who)} · ${hhmm(o.doneAt)} · ${money(sum(o.lines))}</span><button type="button" class="hbtn" data-restore="${o.id}">Przywróć</button></div>`).join('')}`
+    : '<p class="empty">Jeszcze nic nie wydano.</p>'}`;
+}
+$('#open-summary').addEventListener('click', () => { renderSummary(); $('#summary-dialog').showModal(); });
+$('#summary').addEventListener('click', e => {
+  const b = e.target.closest('[data-restore]');
+  if (!b) return;
+  const order = state.orders.find(o => o.id === Number(b.dataset.restore));
+  if (state.orders.some(o => o !== order && o.status !== 'done' && o.number === order.number)) order.number = nextNumber();
+  order.status = 'ready';
+  update(); renderSummary();
+});
+
+// ---------- opcje demo ----------
+function loadExamples() {
+  const now = Date.now();
+  const line = (name, qty, note = '') => ({ id: state.uid++, name, price: byName.get(name).price, qty, note });
+  state = emptyState();
+  const add = (who, minutes, place, status, lines) => state.orders.push({ id: state.uid++, number: state.next++, who, due: now + minutes * 60000, created: now, place, status, lines });
+  add('Przykład: telefon', 4, 'wynos', 'new', [line('Kebab Duży', 2, 'Sos mieszany'), line('Kebab Box', 1, 'Sos ostry, Bez cebuli')]);
+  add('Przykład: przy ladzie', -2, 'miejsce', 'new', [line('Kebab Duży na Talerzu', 1, 'Sos łagodny'), line('Ayran', 1)]);
+  add('', 25, 'wynos', 'new', [line('Pizza Turecka', 1), line('Frytki', 2), line('Torba papierowa', 1)]);
+}
+const closeAll = () => $$('dialog[open]').forEach(d => d.close());
+$('#open-demo').addEventListener('click', () => {
+  $('#reset').textContent = 'Wyczyść wszystko';
+  delete $('#reset').dataset.sure;
+  $('#demo-dialog').showModal();
+});
+$('#load-examples').addEventListener('click', () => { loadExamples(); undoAction = null; closeAll(); update(); toast('Wczytano przykłady'); });
+$('#reset').addEventListener('click', e => {
+  if (!e.target.dataset.sure) { e.target.dataset.sure = '1'; e.target.textContent = 'Na pewno? Dotknij ponownie'; return; }
+  state = emptyState(); undoAction = null; closeAll(); update(); toast('Demo wyczyszczone');
+});
+
+$$('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+$$('nav [data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+
+function tick() { $('#clock').textContent = hhmm(Date.now()); renderQueue(); }
+
+let firstRun = false;
+try { firstRun = localStorage.getItem(KEY) === null; } catch (e) { firstRun = true; }
+if (firstRun) { loadExamples(); persist(); }
+renderTabs(); setView('menu'); render(); tick();
+setInterval(tick, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+</script>
+</body>
+</html>
